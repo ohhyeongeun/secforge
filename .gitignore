@@ -1,6 +1,6 @@
 # Binaries
-secforge
-secforge.exe
+/secforge
+/secforge.exe
 *.exe
 *.out
 
