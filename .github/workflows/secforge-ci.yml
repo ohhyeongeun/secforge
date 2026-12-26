@@ -1,0 +1,44 @@
+name: SecForge Security Scan
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secforge-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Run unit & integration tests
+        run: go test -v ./...
+
+      - name: Build SecForge single binary
+        run: go build -o secforge ./cmd/secforge
+
+      - name: Run all 4 native engines and export SARIF 2.1.0
+        run: |
+          ./secforge scan \
+            --target ./testbed \
+            --engines all \
+            --import-sarif ./testbed/external-sarif/trivy-sample.sarif.json \
+            --sarif-out secforge-results.sarif.json \
+            --json-out secforge-results.json
+
+      - name: Upload SARIF results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: secforge-results.sarif.json

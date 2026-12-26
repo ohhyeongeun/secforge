@@ -1,0 +1,56 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Trivy",
+          "version": "0.55.0",
+          "rules": [
+            {
+              "id": "CVE-2024-3094",
+              "shortDescription": { "text": "xz-utils supply chain backdoor in base image" },
+              "help": { "text": "Upgrade xz-utils or rebuild container from a clean pinned base image." },
+              "properties": { "security-severity": "10.0" }
+            },
+            {
+              "id": "CVE-2024-21626",
+              "shortDescription": { "text": "runc container breakout via leaked file descriptors" },
+              "help": { "text": "Upgrade container runtime to runc >= 1.1.12." },
+              "properties": { "security-severity": "8.6" }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CVE-2024-3094",
+          "level": "error",
+          "message": { "text": "Detected vulnerable package xz-utils 5.6.0 in container filesystem." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "testbed/Dockerfile" },
+                "region": { "startLine": 2 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CVE-2024-21626",
+          "level": "error",
+          "message": { "text": "Container runtime version is vulnerable to working directory escape." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "testbed/docker-compose.yml" },
+                "region": { "startLine": 4 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

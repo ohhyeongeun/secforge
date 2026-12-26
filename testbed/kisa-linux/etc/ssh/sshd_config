@@ -1,0 +1,6 @@
+# Intentional weak SSH configuration for SecForge KISA audit testbed
+Port 22
+Protocol 1,2
+PermitRootLogin yes
+PermitEmptyPasswords yes
+PasswordAuthentication yes

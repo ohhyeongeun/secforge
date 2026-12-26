@@ -1,0 +1,51 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Vulnerable Sample API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    { "url": "http://api.example.com/v1" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BasicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      },
+      "QueryApiKey": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "api_key"
+      }
+    },
+    "schemas": {
+      "UserResponse": {
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string" },
+          "passwordHash": { "type": "string" },
+          "ssn": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/users/{userId}": {
+      "get": {
+        "summary": "Fetch user profile by ID",
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/admin/reset": {
+      "post": {
+        "summary": "Reset system configuration",
+        "responses": {
+          "200": { "description": "Reset complete" }
+        }
+      }
+    }
+  }
+}

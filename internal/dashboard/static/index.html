@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecForge — Unified Security Posture Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #131a2e; --panel-2: #1a233d; --border: #263254;
+    --text: #e6ecff; --muted: #8b98bd; --accent: #4f8cff;
+    --crit: #ff4d6d; --high: #ff8c42; --med: #f7c948; --low: #38bdf8; --info: #94a3b8; --ok: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.4px; }
+  .badge-ver { font-size: 12px; background: var(--panel-2); color: var(--accent); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  button, .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; text-decoration: none; transition: 0.15s; }
+  button:hover, .btn:hover { border-color: var(--accent); color: #fff; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 28px; }
+  .grid-top { display: grid; grid-template-columns: 240px repeat(5, 1fr); gap: 14px; margin-bottom: 22px; }
+  @media (max-width: 980px) { .grid-top { grid-template-columns: repeat(2, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .score-card { display: flex; align-items: center; justify-content: space-between; }
+  .score-num { font-size: 36px; font-weight: 800; }
+  .grade { font-size: 28px; font-weight: 800; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--panel-2); border: 2px solid var(--accent); }
+  .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi-val { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .c-crit { color: var(--crit); } .c-high { color: var(--high); } .c-med { color: var(--med); } .c-low { color: var(--low); } .c-info { color: var(--info); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); font-size: 12px; cursor: pointer; color: var(--muted); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; min-width: 260px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  tr:hover td { background: rgba(79,140,255,0.06); }
+  .sev-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .sev-CRITICAL { background: rgba(255,77,109,0.18); color: var(--crit); }
+  .sev-HIGH { background: rgba(255,140,66,0.18); color: var(--high); }
+  .sev-MEDIUM { background: rgba(247,201,72,0.18); color: var(--med); }
+  .sev-LOW { background: rgba(56,189,248,0.18); color: var(--low); }
+  .sev-INFO { background: rgba(148,163,184,0.18); color: var(--info); }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); margin-right: 4px; }
+  .code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: #b9d1ff; background: #0c1326; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 6px; max-width: 520px; overflow-x: auto; }
+  .rem { margin-top: 6px; font-size: 12px; color: #9be5b4; }
+  .meta-bar { font-size: 12px; color: var(--muted); margin-bottom: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+  #toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent); color: #fff; padding: 10px 16px; border-radius: 8px; display: none; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SecForge</h1>
+    <span class="badge-ver" id="verBadge">v0.1.0</span>
+    <span style="font-size:13px;color:var(--muted)">Unified SAST · KISA · IaC · OpenAPI · External SARIF Hub</span>
+  </div>
+  <div class="actions">
+    <input type="file" id="sarifInput" accept=".json,.sarif" style="display:none">
+    <button onclick="document.getElementById('sarifInput').click()">+ Import External SARIF (Trivy / Semgrep / Nuclei)</button>
+    <a class="btn btn-primary" href="/api/export-sarif">Export SARIF 2.1.0</a>
+    <a class="btn" href="/api/report" target="_blank">Raw JSON</a>
+  </div>
+</header>
+
+<main>
+  <div class="meta-bar" id="metaBar">Loading scan report...</div>
+
+  <div class="grid-top">
+    <div class="card score-card">
+      <div>
+        <div class="kpi-label">Security Score</div>
+        <div class="score-num" id="scoreVal">--</div>
+      </div>
+      <div class="grade" id="gradeVal">-</div>
+    </div>
+    <div class="card"><div class="kpi-label">Critical</div><div class="kpi-val c-crit" id="cntCrit">0</div></div>
+    <div class="card"><div class="kpi-label">High</div><div class="kpi-val c-high" id="cntHigh">0</div></div>
+    <div class="card"><div class="kpi-label">Medium</div><div class="kpi-val c-med" id="cntMed">0</div></div>
+    <div class="card"><div class="kpi-label">Low</div><div class="kpi-val c-low" id="cntLow">0</div></div>
+    <div class="card"><div class="kpi-label">Total Findings</div><div class="kpi-val" id="cntTotal">0</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="chips" id="catChips"></div>
+    <input class="search" id="searchBox" placeholder="Filter by rule, file, CWE, KISA, tool...">
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:95px">Severity</th>
+        <th style="width:140px">Engine / Tool</th>
+        <th style="width:150px">Rule & Standard</th>
+        <th>Finding & Remediation</th>
+        <th style="width:220px">Location</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let currentReport = null;
+let activeCat = 'ALL';
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3200);
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function loadReport() {
+  const res = await fetch('/api/report');
+  currentReport = await res.json();
+  render();
+}
+
+function render() {
+  if (!currentReport) return;
+  const s = currentReport.summary;
+  document.getElementById('verBadge').textContent = 'v' + currentReport.tool_version;
+  document.getElementById('scoreVal').textContent = s.security_score + '/100';
+  document.getElementById('gradeVal').textContent = s.grade;
+  document.getElementById('cntCrit').textContent = s.by_severity.CRITICAL || 0;
+  document.getElementById('cntHigh').textContent = s.by_severity.HIGH || 0;
+  document.getElementById('cntMed').textContent = s.by_severity.MEDIUM || 0;
+  document.getElementById('cntLow').textContent = s.by_severity.LOW || 0;
+  document.getElementById('cntTotal').textContent = s.total_findings || 0;
+
+  const tools = Object.keys(s.by_source_tool || {}).join(', ') || 'None';
+  document.getElementById('metaBar').innerHTML =
+    `<span><b>Target:</b> ${esc(currentReport.target)}</span>` +
+    `<span><b>Engines:</b> ${esc((s.engines_run || []).join(', '))}</span>` +
+    `<span><b>Sources:</b> ${esc(tools)}</span>` +
+    `<span><b>Scan Time:</b> ${currentReport.duration_ms}ms</span>`;
+
+  const cats = ['ALL', 'SAST', 'KISA', 'IAC', 'OPENAPI', 'EXTERNAL'];
+  document.getElementById('catChips').innerHTML = cats.map(c => {
+    const count = c === 'ALL' ? s.total_findings : (s.by_category[c] || 0);
+    return `<span class="chip ${activeCat===c?'active':''}" onclick="setCat('${c}')">${c} (${count})</span>`;
+  }).join('');
+
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  const rows = (currentReport.findings || []).filter(f => {
+    if (activeCat !== 'ALL' && f.category !== activeCat) return false;
+    if (!q) return true;
+    return [f.rule_id, f.title, f.description, f.source_tool, f.cwe, f.compliance, f.location.file, f.location.endpoint]
+      .join(' ').toLowerCase().includes(q);
+  });
+
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">No findings match the current filter.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(f => {
+    const loc = f.location.file + (f.location.start_line ? ':' + f.location.start_line : '');
+    const tags = [f.cwe, f.compliance].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+    const snippet = f.location.snippet ? `<div class="code">${esc(f.location.snippet)}</div>` : '';
+    return `<tr>
+      <td><span class="sev-pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td>
+      <td><b>${esc(f.category)}</b><div style="font-size:11px;color:var(--muted)">${esc(f.source_tool)}</div></td>
+      <td><code>${esc(f.rule_id)}</code><div style="margin-top:4px">${tags}</div></td>
+      <td>
+        <b>${esc(f.title)}</b>
+        <div style="color:var(--muted);font-size:12px;margin-top:2px">${esc(f.description)}</div>
+        ${snippet}
+        <div class="rem">Fix: ${esc(f.remediation)}</div>
+      </td>
+      <td><code>${esc(loc)}</code></td>
+    </tr>`;
+  }).join('');
+}
+
+function setCat(c) { activeCat = c; render(); }
+document.getElementById('searchBox').addEventListener('input', render);
+
+document.getElementById('sarifInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const res = await fetch('/api/import-sarif', { method: 'POST', body: text });
+  if (!res.ok) {
+    toast('Failed to import SARIF: ' + await res.text());
+    return;
+  }
+  const data = await res.json();
+  currentReport = data.report;
+  render();
+  toast(`Imported ${data.imported} findings from ${file.name}`);
+  e.target.value = '';
+});
+
+loadReport();
+</script>
+</body>
+</html>

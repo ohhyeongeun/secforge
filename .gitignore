@@ -1,0 +1,15 @@
+# Binaries
+secforge
+secforge.exe
+*.exe
+*.out
+
+# Local scan reports (keep testbed sample)
+/report.sarif.json
+/report.json
+/secforge-results.*
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
