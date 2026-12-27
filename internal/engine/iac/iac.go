@@ -3,6 +3,8 @@ package iac
 import (
 	"context"
 	"fmt"
+	goparser "go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -68,6 +70,13 @@ func scanDockerfile(absPath, relPath string, counter *int) []model.Finding {
 	data, err := os.ReadFile(absPath)
 	if err != nil {
 		return nil
+	}
+	// A Go parser source file can also match Dockerfile.*. Preserve
+	// Dockerfile.go as a valid build filename when it contains Docker syntax.
+	if strings.EqualFold(filepath.Base(absPath), "dockerfile.go") {
+		if _, err := goparser.ParseFile(token.NewFileSet(), absPath, data, goparser.PackageClauseOnly); err == nil {
+			return nil
+		}
 	}
 	insts := parser.ParseDockerfile(string(data))
 	var out []model.Finding

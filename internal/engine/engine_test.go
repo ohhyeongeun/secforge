@@ -93,3 +93,22 @@ func TestFullPlatformEndToEnd(t *testing.T) {
 		t.Errorf("expected dashboard to import 2 external findings, got %d", importResult.Imported)
 	}
 }
+
+func TestDockerfileGoDisambiguation(t *testing.T) {
+	dir := t.TempDir()
+	for _, test := range []struct {
+		content string
+		want    bool
+	}{
+		{"// parser source\npackage parser\n", false},
+		{"FROM golang:1.22\n", true},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "Dockerfile.go"), []byte(test.content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		findings, err := iac.New().Scan(context.Background(), engine.ScanConfig{TargetDir: dir})
+		if err != nil || (len(findings) > 0) != test.want {
+			t.Fatalf("input %q: findings=%v, err=%v", test.content, findings, err)
+		}
+	}
+}
