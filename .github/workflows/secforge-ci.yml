@@ -29,17 +29,23 @@ jobs:
       - name: Build SecForge single binary
         run: go build -o secforge ./cmd/secforge
 
-      - name: Run all 4 native engines and export SARIF 2.1.0
+      - name: Exercise intentionally vulnerable fixtures separately
         run: |
           ./secforge scan \
             --target ./testbed \
             --engines all \
             --import-sarif ./testbed/external-sarif/trivy-sample.sarif.json \
-            --sarif-out secforge-results.sarif.json \
-            --json-out secforge-results.json
+            --sarif-out fixture-results.sarif.json \
+            --json-out fixture-results.json
+          jq -e '.runs[0].results | length > 0' fixture-results.sarif.json
+
+      - name: Scan tracked project files for GitHub code scanning
+        run: |
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD -- . ':(exclude)testbed' | tar -x -C "$RUNNER_TEMP/source"
+          ./secforge scan --target "$RUNNER_TEMP/source" --engines all --sarif-out secforge-results.sarif.json
 
       - name: Upload SARIF results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v4
-        if: always()
         with:
           sarif_file: secforge-results.sarif.json
